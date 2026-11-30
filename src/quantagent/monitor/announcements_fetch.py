@@ -5,15 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import bindparam, create_engine, text
+from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 
 from quantagent.monitor.triggers.announcement import AnnouncementItem
-from quantagent.shared.config import get_settings
+from quantagent.shared.config import get_engine
 
 
 def _engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return get_engine()
 
 
 def fetch_holding_announcements(

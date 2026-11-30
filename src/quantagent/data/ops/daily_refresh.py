@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from quantagent.core.calendar import TradingCalendar
+from quantagent.core.calendar import load_trading_calendar
 from quantagent.core.market import load_market_config
 from quantagent.core.universe import load_universe_config, seed_universe_snapshot
 from quantagent.data.collectors.akshare import AkshareIndexCollector, AksharePriceCollector
@@ -44,7 +44,7 @@ def _ingest_window_start(
     """Start date for incremental pull (includes a few prior sessions)."""
     if lookback_sessions <= 1:
         return as_of
-    cal = TradingCalendar(market)
+    cal = load_trading_calendar(market)
     if cal.is_empty():
         # Calendar not loaded yet — calendar-day fallback.
         from datetime import timedelta
@@ -181,7 +181,7 @@ async def refresh_daily_market_data(
     (A5 may still be filling the 50-name pool); seeding uses whatever is in
     ``security`` already.
     """
-    cal = TradingCalendar(market)
+    cal = load_trading_calendar(market)
     session = as_of or cal.default_as_of()
     start = _ingest_window_start(session, lookback_sessions=lookback_sessions, market=market)
     end = session

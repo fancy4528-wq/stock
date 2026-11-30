@@ -6,11 +6,11 @@ import json
 import logging
 
 from pydantic import BaseModel
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from quantagent.shared.config import get_settings
+from quantagent.shared.config import get_engine
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ class ShadowDayStore:
     def try_connect(cls) -> ShadowDayStore | None:
         """Return a store when ``shadow_day`` table is reachable; else ``None``."""
         try:
-            engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+            engine = get_engine()
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1 FROM shadow_day LIMIT 0"))
             return cls(engine)

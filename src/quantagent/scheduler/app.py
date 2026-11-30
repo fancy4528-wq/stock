@@ -49,10 +49,10 @@ def build_scheduler(
     sched = AsyncIOScheduler(timezone=tz)
 
     async def _job() -> None:
-        from quantagent.core.calendar import TradingCalendar
+        from quantagent.core.calendar import load_trading_calendar
 
         today = date.today()
-        cal = TradingCalendar(market)
+        cal = load_trading_calendar(market)
         if not cal.is_empty() and not cal.is_trading_day(today):
             print(f"daily_pipeline skip: {today} is not a {market} trading day")
             return

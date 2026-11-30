@@ -98,9 +98,9 @@ def _is_weekday(d: date) -> bool:
 def is_trading_day(d: date, *, market: str = "CN") -> bool:
     """Prefer DB calendar; fall back to Mon–Fri."""
     try:
-        from quantagent.core.calendar import TradingCalendar
+        from quantagent.core.calendar import load_trading_calendar
 
-        cal = TradingCalendar(market)
+        cal = load_trading_calendar(market)
         if cal.is_empty():
             return _is_weekday(d)
         return cal.is_trading_day(d)

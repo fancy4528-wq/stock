@@ -7,13 +7,13 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from quantagent.data.collectors.proxy import apply_proxy_bypass
 from quantagent.data.normalizers.news import content_hash
 from quantagent.monitor.triggers.news import NewsFeedItem
-from quantagent.shared.config import get_settings
+from quantagent.shared.config import get_engine
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ _FLASH_SOURCES = ("cls", "em")
 
 
 def _engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return get_engine()
 
 
 def fetch_news_from_db(

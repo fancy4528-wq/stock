@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import create_engine
 from tenacity import (
     retry,
     retry_if_exception_type,
@@ -13,27 +12,26 @@ from tenacity import (
     wait_exponential,
 )
 
-from quantagent.core.calendar import TradingCalendar
+from quantagent.core.calendar import load_trading_calendar
 from quantagent.data.ops import refresh_daily_market_data
 from quantagent.data.ops.news_refresh import refresh_daily_news_events
 from quantagent.data.validators.pit import run_pit_checks
 from quantagent.scheduler.jobs.daily_report import daily_report_job
 from quantagent.shared.alerts import notify_data_quality_fatal, notify_pipeline_fatal
-from quantagent.shared.config import get_settings
+from quantagent.shared.config import get_engine
 from quantagent.shared.errors import DataQualityError
 
 _TRANSIENT = (ConnectionError, TimeoutError, OSError)
 
 
 def _run_pit_checks(*, check_date: date, run_id: str | None, market: str = "CN") -> None:
-    engine = create_engine(get_settings().database_url, pool_pre_ping=True)
     rebalance_dates: list[date] | None = None
-    cal = TradingCalendar(market)
+    cal = load_trading_calendar(market)
     if not cal.is_empty():
         # PIT_005: cover last ~24 months of month-end sessions.
         start = date(check_date.year - 2, check_date.month, 1)
         rebalance_dates = cal.month_end_sessions(start, check_date)
-    with engine.connect() as conn:
+    with get_engine().connect() as conn:
         report = run_pit_checks(
             conn,
             check_date=check_date,

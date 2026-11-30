@@ -21,9 +21,9 @@ async def daily_report_job(
 ) -> Path:
     """Run daily report pipeline (synthetic demo or live PIT)."""
     if as_of is None:
-        from quantagent.core.calendar import TradingCalendar
+        from quantagent.core.calendar import load_trading_calendar
 
-        as_of = TradingCalendar(market).default_as_of()
+        as_of = load_trading_calendar(market).default_as_of()
     path = await run_daily_pipeline(
         as_of=as_of,
         out_dir=out_dir,

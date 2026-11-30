@@ -7,10 +7,10 @@ from calendar import monthrange
 from datetime import date, timedelta
 from functools import lru_cache
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from quantagent.shared.config import get_settings
+from quantagent.shared.config import get_engine
 from quantagent.shared.errors import DataError
 
 
@@ -28,8 +28,8 @@ class TradingCalendar:
         if open_dates is not None:
             self._opens = sorted(set(open_dates))
         else:
-            eng = engine or create_engine(get_settings().database_url, pool_pre_ping=True)
-            self._opens = self._load_opens(eng, market)
+            # Prefer shared process engine — never create_engine per calendar.
+            self._opens = self._load_opens(engine or get_engine(), market)
         self._open_set = set(self._opens)
 
     @staticmethod

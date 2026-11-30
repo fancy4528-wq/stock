@@ -6,6 +6,7 @@ from urllib.parse import quote_plus
 
 from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import Engine
 
 
 class Settings(BaseSettings):
@@ -70,3 +71,16 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+@lru_cache
+def get_engine() -> Engine:
+    """Process-wide SQLAlchemy engine (avoids pool leaks from repeated create_engine)."""
+    from sqlalchemy import create_engine
+
+    return create_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+    )
