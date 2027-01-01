@@ -170,10 +170,34 @@
 - 未指定 `--write-report` 时：月频 → `*-5y-monthly.md`（主报告）；周频 → `*-5y-weekly-to30.md`；不覆盖历史无上限周频 `*-5y.md`
 - Shadow 仍日频观察；Fusion 权重仍为 equal-v1
 
+**前向 IC 初读（2026-12-20）**:
+- 启发式日记 2026-11-02 → 2026-12-18：5 日 IC −0.055（t=−1.09，29 个截面）。`factor` 与 `stock` 相关 +0.999，已标应合并
+- 该 `stock` 截面来自 `use_llm=False` 的 20 日收益排序，不是 LLM 研究排序。Fusion 权重未改
+
+**LLM 排序另账（2026-12-20）**:
+- live 日报继续用启发式排序跑 `shadow_agent` / fused，并追加 `agent_scores.jsonl`
+- 另跑 `use_llm=True`；StockAgent 至少一次 LLM 成功且未整表回退时，写入 `agent_scores_llm.jsonl`
+- `agent-eval --source llm` 只读这份日记。样本不足 20 个交易日前不改 Fusion 权重
+
+**LLM 独立打分（2026-12-28）**:
+- 12-21 至 12-28 的 `agent_scores_llm.jsonl` 与启发式日记分数相同：StockAgent 把带综合分的 scaffold 交给模型，模型照抄
+- LLM 路径的 scaffold 去掉 `score` / `confidence`，prompt 要求模型独立打分
+- 若某日 LLM 截面仍与启发式逐位相同，当天不写入 LLM 日记
+- Reporter prompt 补上 `notable_observations.statement`；缺该字段时用 `metric=value` 回填，避免整份日报回退
+- 已落盘的 12-21～12-28 LLM 日记不回写；独立样本从下一交易日起算
+
+**观察记录（2026-12-31）**:
+- Shadow 六组合落到 2026-12-31；fused 观察窗已有 48 个交易日
+- LLM 日记 12-29～12-31 已与启发式分数分离；截面分数仍多在 0.50 附近
+- Reporter 12-29、12-30 通过；12-31 因 `evidence.excerpt` 超 400 字回退
+- 交易日历仍止于 2026-12-31。交接说明见 [progress.md](progress.md)
+
 **下一步（Gate 4）**:
+- 先 `make ingest-calendar`，再恢复交易日流水线
 - Shadow 继续观察，满 3 个月前不能关 Gate 4
-- 等前向打分日志攒够 5d/20d 标签后再读 IC；样本不足前不降权
-- 信号相关同样等 live 截面满 20 天后再决定是否合并；之前不改 equal-v1
+- 补 12 月 `monthly-review`；启发式 IC / 信号相关可更新窗口
+- LLM 独立排序继续积累；满 20 个有效截面前不改 Fusion 权重
+- 信号相关的「应合并」先记录，等 LLM 截面自己满样本后再决定是否改 equal-v1
 - 撮合校准仍属 Gate 7b
 
 ## P2 (约 2026-09-13 ~ 2026-10-11)

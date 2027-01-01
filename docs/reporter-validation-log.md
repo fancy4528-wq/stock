@@ -157,3 +157,21 @@ Append-only schema validation outcomes (Gate 1 fail-rate evidence).
 | 2026-12-17T10:03:46.766213+00:00 | 20261217-cn-daily | 2026-12-17 | reporter | deterministic | true |  |  |
 | 2026-12-18T10:23:45.860940+00:00 | 20261218-cn-daily | 2026-12-18 | reporter | llm | false | SchemaValidationError | 7 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
 | 2026-12-18T10:23:45.860940+00:00 | 20261218-cn-daily | 2026-12-18 | reporter | deterministic | true |  |  |
+| 2026-12-20T02:28:50.729175+00:00 | 20260901-cn-daily | 2026-09-01 | reporter | llm | false | SchemaValidationError | 5 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-20T02:28:50.729175+00:00 | 20260901-cn-daily | 2026-09-01 | reporter | deterministic | true |  |  |
+| 2026-12-21T10:02:21.078559+00:00 | 20261221-cn-daily | 2026-12-21 | reporter | llm | false | SchemaValidationError | 5 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-21T10:02:21.079093+00:00 | 20261221-cn-daily | 2026-12-21 | reporter | deterministic | true |  |  |
+| 2026-12-22T10:02:50.810336+00:00 | 20261222-cn-daily | 2026-12-22 | reporter | llm | false | SchemaValidationError | 5 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-22T10:02:50.810336+00:00 | 20261222-cn-daily | 2026-12-22 | reporter | deterministic | true |  |  |
+| 2026-12-23T10:03:15.577013+00:00 | 20261223-cn-daily | 2026-12-23 | reporter | llm | false | SchemaValidationError | 8 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-23T10:03:15.593028+00:00 | 20261223-cn-daily | 2026-12-23 | reporter | deterministic | true |  |  |
+| 2026-12-24T10:03:31.271706+00:00 | 20261224-cn-daily | 2026-12-24 | reporter | llm | false | SchemaValidationError | 6 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-24T10:03:31.281587+00:00 | 20261224-cn-daily | 2026-12-24 | reporter | deterministic | true |  |  |
+| 2026-12-25T10:02:20.418472+00:00 | 20261225-cn-daily | 2026-12-25 | reporter | llm | false | SchemaValidationError | 5 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-25T10:02:20.418472+00:00 | 20261225-cn-daily | 2026-12-25 | reporter | deterministic | true |  |  |
+| 2026-12-28T12:03:03.571067+00:00 | 20261228-cn-daily | 2026-12-28 | reporter | llm | false | SchemaValidationError | 5 validation errors for DailyReport notable_observations.0.statement   Field required [type=missing, input_value={'metri |
+| 2026-12-28T12:03:03.571067+00:00 | 20261228-cn-daily | 2026-12-28 | reporter | deterministic | true |  |  |
+| 2026-12-29T10:03:49.791678+00:00 | 20261229-cn-daily | 2026-12-29 | reporter | llm | true |  |  |
+| 2026-12-30T10:01:58.145921+00:00 | 20261230-cn-daily | 2026-12-30 | reporter | llm | true |  |  |
+| 2026-12-31T10:03:19.459097+00:00 | 20261231-cn-daily | 2026-12-31 | reporter | llm | false | SchemaValidationError | 1 validation error for DailyReport evidence.3.excerpt   String should have at most 400 characters [type=string_too_long, |
+| 2026-12-31T10:03:19.459097+00:00 | 20261231-cn-daily | 2026-12-31 | reporter | deterministic | true |  |  |

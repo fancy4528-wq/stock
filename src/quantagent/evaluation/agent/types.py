@@ -29,6 +29,7 @@ class AgentScoreDay(BaseModel):
     agent_name: str = "chief"
     code_version: str = "dev"
     origin: Literal["live", "synthetic"] = "live"
+    source: Literal["heuristic", "llm"] | None = None
     points: list[AgentScorePoint]
 
 

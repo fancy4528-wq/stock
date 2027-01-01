@@ -14,6 +14,7 @@ from quantagent.evaluation.agent.extract import (
 )
 from quantagent.evaluation.agent.journal import (
     JOURNAL_NAME,
+    LLM_JOURNAL_NAME,
     append_agent_score_day,
     load_agent_score_days,
 )
@@ -27,6 +28,7 @@ from quantagent.evaluation.agent.types import (
 
 __all__ = [
     "JOURNAL_NAME",
+    "LLM_JOURNAL_NAME",
     "AgentEvalError",
     "AgentEvalResult",
     "AgentScoreDay",

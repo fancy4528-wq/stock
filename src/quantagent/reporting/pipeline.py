@@ -25,6 +25,8 @@ from quantagent.agents.tools.market import (
 )
 from quantagent.core.repository.pit import PITRepository
 from quantagent.evaluation.agent import (
+    JOURNAL_NAME,
+    LLM_JOURNAL_NAME,
     AgentScoreDay,
     AgentScorePoint,
     append_agent_score_day,
@@ -296,6 +298,98 @@ async def _live_agent_scores(
         return {}, [], [f"shadow_agent: research failed ({type(exc).__name__}: {exc})"], None
 
 
+def llm_stock_ranking_ready(
+    *,
+    llm_enabled: bool,
+    stock_llm_calls: int,
+    stock_schema_fails: int,
+    n_points: int,
+) -> bool:
+    """True when the ranking came from at least one successful StockAgent LLM call.
+
+    A Null client, a day with no stock calls, or a day where every ranked name
+    fell back to the heuristic must not enter the LLM journal.
+    """
+    if not llm_enabled or stock_llm_calls <= 0 or n_points <= 0:
+        return False
+    return stock_schema_fails < n_points
+
+
+def llm_ranking_copied_heuristic(
+    llm_points: list[AgentScorePoint],
+    heuristic_points: list[AgentScorePoint],
+    *,
+    abs_tol: float = 1e-9,
+) -> bool:
+    """True when every overlapping name still carries the heuristic score."""
+    heuristic = {point.symbol: point for point in heuristic_points}
+    compared = 0
+    for point in llm_points:
+        base = heuristic.get(point.symbol)
+        if base is None:
+            continue
+        compared += 1
+        score_gap = abs(point.score - base.score)
+        conf_gap = abs(point.confidence - base.confidence)
+        if score_gap > abs_tol or conf_gap > abs_tol:
+            return False
+    return compared > 0
+
+
+async def _live_llm_agent_points(
+    *,
+    as_of: date,
+    market: str,
+    universe_code: str,
+    repo: PITRepository,
+    run_research: bool,
+) -> tuple[list[AgentScorePoint], list[str]]:
+    """Soft-run the research DAG with the LLM and return raw stock scores.
+
+    Shadow portfolios keep the heuristic ranking so their journals stay one
+    signal. This path only feeds ``agent_scores_llm.jsonl``.
+    """
+    if not run_research:
+        return [], ["shadow_agent_llm: research skipped"]
+    try:
+        from quantagent.agents.llm.client import NullLLMClient
+        from quantagent.agents.orchestrator import run_research_live
+
+        client = build_llm_client()
+        if isinstance(client, NullLLMClient):
+            return [], ["shadow_agent_llm: LLM_API_KEY missing; journal skipped"]
+        result, _facts = await run_research_live(
+            as_of=as_of,
+            market=market,
+            universe=universe_code,
+            max_stocks=15,
+            max_industries=5,
+            include_knowledge=False,
+            use_llm=True,
+            repo=repo,
+        )
+        points = points_from_brief(result.brief)
+        stock_calls = sum(
+            1 for row in result.cost_records if row.agent == "stock" and row.mode == "llm"
+        )
+        stock_fails = sum(1 for note in result.degradations if note.impact.startswith("stock:"))
+        notes: list[str] = []
+        if result.aborted:
+            notes.append(f"shadow_agent_llm: research aborted ({result.abort_reason})")
+        if not llm_stock_ranking_ready(
+            llm_enabled=result.llm_enabled,
+            stock_llm_calls=stock_calls,
+            stock_schema_fails=stock_fails,
+            n_points=len(points),
+        ):
+            notes.append("shadow_agent_llm: ranking not from LLM; journal skipped")
+            return [], notes
+        return points, notes
+    except Exception as exc:  # noqa: BLE001 — soft-fail into degraded notes
+        logger.warning("shadow_agent LLM research failed: %s", exc)
+        return [], [f"shadow_agent_llm: research failed ({type(exc).__name__}: {exc})"]
+
+
 def _record_agent_scores(
     shadow_dir: Path | str,
     *,
@@ -303,6 +397,8 @@ def _record_agent_scores(
     run_id: str,
     points: list[AgentScorePoint],
     origin: Literal["live", "synthetic"],
+    source: Literal["heuristic", "llm"] | None = None,
+    journal_name: str | None = None,
 ) -> None:
     wrote = append_agent_score_day(
         shadow_dir,
@@ -312,10 +408,17 @@ def _record_agent_scores(
             points=points,
             code_version="dev",
             origin=origin,
+            source=source,
         ),
+        journal_name=journal_name or JOURNAL_NAME,
     )
     if wrote:
-        logger.info("agent scores recorded as_of=%s n=%d", as_of, len(points))
+        logger.info(
+            "agent scores recorded as_of=%s n=%d journal=%s",
+            as_of,
+            len(points),
+            journal_name or JOURNAL_NAME,
+        )
 
 
 def _record_signal_scores(
@@ -397,14 +500,17 @@ async def run_daily_pipeline(
     ``ShadowEngine`` (norisk skips RiskEngine). Failures become degraded
     notes, not hard stops.
 
-    Each run appends that day's raw Agent score and confidence to
-    ``shadow_dir/agent_scores.jsonl``, the factor / quant / stock
-    cross-sections actually passed to the shadows to
-    ``shadow_dir/signal_scores.jsonl``, and day-level ``market_regime`` /
-    volatility / event tags to ``shadow_dir/decision_context.jsonl`` (one row
-    per ``as_of``). Forward IC, signal correlation, and condition accuracy are
-    separate passes once returns exist. After the markdown is written, the
-    static dashboard next to ``out_dir`` is rebuilt.
+    Each run appends that day's heuristic Agent score and confidence to
+    ``shadow_dir/agent_scores.jsonl``. A separate LLM research pass appends
+    raw StockAgent scores to ``shadow_dir/agent_scores_llm.jsonl`` when the
+    ranking actually came from the model. Shadow portfolios keep the
+    heuristic ranking. The factor / quant / stock cross-sections passed to
+    the shadows go to ``shadow_dir/signal_scores.jsonl``, and day-level
+    ``market_regime`` / volatility / event tags go to
+    ``shadow_dir/decision_context.jsonl`` (one row per ``as_of``). Forward
+    IC, signal correlation, and condition accuracy are separate passes once
+    returns exist. After the markdown is written, the static dashboard next
+    to ``out_dir`` is rebuilt.
     """
     costs = CostTracker()
     validations = ValidationTracker()
@@ -516,7 +622,31 @@ async def run_daily_pipeline(
             run_id=run_id,
             points=agent_points,
             origin="live",
+            source="heuristic",
         )
+        llm_points, llm_notes = await _live_llm_agent_points(
+            as_of=as_of,
+            market=market,
+            universe_code=universe_code,
+            repo=pit,
+            run_research=run_research,
+        )
+        if llm_points and llm_ranking_copied_heuristic(llm_points, agent_points):
+            llm_notes = [
+                *llm_notes,
+                "shadow_agent_llm: scores copied heuristic; journal skipped",
+            ]
+            llm_points = []
+        _record_agent_scores(
+            shadow_dir,
+            as_of=as_of,
+            run_id=run_id,
+            points=llm_points,
+            origin="live",
+            source="llm",
+            journal_name=LLM_JOURNAL_NAME,
+        )
+        agent_notes = [*agent_notes, *llm_notes]
         _record_signal_scores(
             shadow_dir,
             as_of=as_of,

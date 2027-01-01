@@ -18,6 +18,7 @@ quantagent/
 │   ├── adr/                        # 架构决策记录
 │   ├── factor-reports/             # 因子测试报告
 │   ├── phase-log.md
+│   ├── progress.md                 # 当前进度交接（新对话先读）
 │   ├── data-access-log.md
 │   ├── cost-log.md
 │   └── baseline-results.md

@@ -10,7 +10,7 @@ import pytest
 from quantagent.agents.base import AgentContext
 from quantagent.agents.fixtures import sample_research_facts
 from quantagent.agents.llm.budget import TokenBudget
-from quantagent.agents.llm.client import EchoLLMClient, NullLLMClient
+from quantagent.agents.llm.client import EchoLLMClient, LLMResponse, NullLLMClient
 from quantagent.agents.llm.config import BudgetConfig, LLMConfig, TierConfig
 from quantagent.agents.llm.metering import CostTracker
 from quantagent.agents.llm.structured import (
@@ -95,9 +95,7 @@ async def test_macro_null_llm_stays_heuristic() -> None:
         costs=CostTracker(),
     )
     agent = MacroAgent(facts, llm=bundle)
-    ctx = AgentContext(
-        as_of=facts.as_of, market="CN", run_id="t-null", token_budget_usd=1.0
-    )
+    ctx = AgentContext(as_of=facts.as_of, market="CN", run_id="t-null", token_budget_usd=1.0)
     view = await agent.run(ctx)
     assert isinstance(view, MacroView)
     assert bundle.costs.total_usd == 0.0
@@ -107,9 +105,7 @@ async def test_macro_null_llm_stays_heuristic() -> None:
 async def test_macro_echo_llm_refines_regime() -> None:
     facts = sample_research_facts(date(2026, 9, 12))
     agent_probe = MacroAgent(facts)
-    ctx = AgentContext(
-        as_of=facts.as_of, market="CN", run_id="t-echo", token_budget_usd=1.0
-    )
+    ctx = AgentContext(as_of=facts.as_of, market="CN", run_id="t-echo", token_budget_usd=1.0)
     scaffold = await agent_probe.run(ctx)
     payload = scaffold.model_dump(mode="json")
     payload["regime"] = "risk_off"
@@ -174,9 +170,7 @@ async def test_chief_echo_llm_merges_refine_patch() -> None:
     from quantagent.agents.stock.agent import StockAgent
 
     facts = sample_research_facts(date(2026, 9, 12))
-    ctx = AgentContext(
-        as_of=facts.as_of, market="CN", run_id="t-chief-patch", token_budget_usd=1.0
-    )
+    ctx = AgentContext(as_of=facts.as_of, market="CN", run_id="t-chief-patch", token_budget_usd=1.0)
     macro = await MacroAgent(facts).run(ctx)
     sector = await IndustryAgent(facts.industries[0]).run(ctx)
     stock = await StockAgent(facts.stocks[0]).run(ctx)
@@ -218,3 +212,58 @@ async def test_chief_echo_llm_merges_refine_patch() -> None:
     assert brief.sector_ranking
     assert brief.evidence
     assert any(r.mode == "llm" for r in bundle.costs.records)
+
+
+class _RecordingEcho(EchoLLMClient):
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.last_user = ""
+
+    async def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        max_tokens_out: int | None = None,
+        tier: str | None = None,
+    ) -> LLMResponse:
+        self.last_user = user
+        return await super().complete(
+            system=system,
+            user=user,
+            max_tokens_out=max_tokens_out,
+            tier=tier,
+        )
+
+
+@pytest.mark.asyncio
+async def test_stock_llm_scaffold_hides_heuristic_score() -> None:
+    from quantagent.agents.stock.agent import StockAgent, llm_stock_scaffold
+
+    facts = sample_research_facts(date(2026, 9, 12))
+    ctx = AgentContext(
+        as_of=facts.as_of, market="CN", run_id="t-stock-scaffold", token_budget_usd=1.0
+    )
+    heuristic = await StockAgent(facts.stocks[0]).run(ctx)
+    scaffold = llm_stock_scaffold(heuristic)
+    assert "score" not in scaffold
+    assert "confidence" not in scaffold
+    assert scaffold["symbol"] == heuristic.symbol
+
+    payload = heuristic.model_dump(mode="json")
+    payload["score"] = 0.21
+    payload["confidence"] = 0.33
+    echo = _RecordingEcho(json.dumps(payload, ensure_ascii=False))
+    bundle = ResearchLlmBundle(
+        llm=echo,
+        budget=TokenBudget(llm_config=_llm_cfg()),
+        costs=CostTracker(),
+    )
+    view = await StockAgent(facts.stocks[0], llm=bundle).run(ctx)
+    assert view.score == 0.21
+    assert view.confidence == 0.33
+    assert view.score != heuristic.score
+    user_json = echo.last_user.split("\n", 1)[-1]
+    sent = json.loads(user_json)
+    assert "score" not in sent["scaffold"]
+    assert "confidence" not in sent["scaffold"]

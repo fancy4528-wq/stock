@@ -108,10 +108,7 @@ def _run_evaluate_l2(
         as_of_panel = prices["trade_date"].max()
         assert isinstance(as_of_panel, date)
         data = FactorInput(prices=prices, as_of=as_of_panel)
-        print(
-            f"market={market} mode=synthetic-l2 factors={len(codes)} "
-            f"rows={prices.height}"
-        )
+        print(f"market={market} mode=synthetic-l2 factors={len(codes)} rows={prices.height}")
         report_notes.append("Panel: built-in synthetic OHLCV (smoke).")
     else:
         start_d = start or date(2021, 10, 14)
@@ -139,13 +136,10 @@ def _run_evaluate_l2(
             f"factors={len(codes)}"
         )
         report_notes.append(
-            f"Panel: Postgres PIT prices (universe={universe}, "
-            f"start={start_d}, end={end_d})."
+            f"Panel: Postgres PIT prices (universe={universe}, start={start_d}, end={end_d})."
         )
         if transform:
-            report_notes.append(
-                "Transform: MAD → industry/log-mktcap neutralize → rank_pct."
-            )
+            report_notes.append("Transform: MAD → industry/log-mktcap neutralize → rank_pct.")
 
     results = run_l2_pipeline(
         data,
@@ -274,10 +268,7 @@ def _run_evaluate_l3(
         as_of_panel = prices["trade_date"].max()
         assert isinstance(as_of_panel, date)
         data = FactorInput(prices=prices, as_of=as_of_panel)
-        print(
-            f"market={market} mode=synthetic-l3 factors={len(codes)} "
-            f"rows={prices.height}"
-        )
+        print(f"market={market} mode=synthetic-l3 factors={len(codes)} rows={prices.height}")
         report_notes.append("Panel: built-in synthetic OHLCV (smoke).")
     else:
         start_d = start or date(2021, 10, 14)
@@ -305,13 +296,10 @@ def _run_evaluate_l3(
             f"factors={len(codes)}"
         )
         report_notes.append(
-            f"Panel: Postgres PIT prices (universe={universe}, "
-            f"start={start_d}, end={end_d})."
+            f"Panel: Postgres PIT prices (universe={universe}, start={start_d}, end={end_d})."
         )
         if transform:
-            report_notes.append(
-                "Transform: MAD → industry/log-mktcap neutralize → rank_pct."
-            )
+            report_notes.append("Transform: MAD → industry/log-mktcap neutralize → rank_pct.")
 
     results = run_l3_pipeline(
         data,
@@ -446,10 +434,7 @@ def _run_evaluate_l4(
         as_of_panel = prices["trade_date"].max()
         assert isinstance(as_of_panel, date)
         data = FactorInput(prices=prices, as_of=as_of_panel)
-        print(
-            f"market={market} mode=synthetic-l4 factors={len(codes)} "
-            f"rows={prices.height}"
-        )
+        print(f"market={market} mode=synthetic-l4 factors={len(codes)} rows={prices.height}")
         report_notes.append("Panel: built-in synthetic OHLCV (smoke).")
     else:
         start_d = start or date(2021, 10, 14)
@@ -477,13 +462,10 @@ def _run_evaluate_l4(
             f"factors={len(codes)}"
         )
         report_notes.append(
-            f"Panel: Postgres PIT prices (universe={universe}, "
-            f"start={start_d}, end={end_d})."
+            f"Panel: Postgres PIT prices (universe={universe}, start={start_d}, end={end_d})."
         )
         if transform:
-            report_notes.append(
-                "Transform: MAD → industry/log-mktcap neutralize → rank_pct."
-            )
+            report_notes.append("Transform: MAD → industry/log-mktcap neutralize → rank_pct.")
 
     results = run_l4_pipeline(
         data,
@@ -512,8 +494,7 @@ def _run_evaluate_l4(
         if isinstance(imp, dict) and imp:
             top = sorted(imp.items(), key=lambda kv: -abs(float(kv[1])))[:5]
             report_notes.append(
-                "Mean gain importance: "
-                + ", ".join(f"{k}={v:.1f}" for k, v in top)
+                "Mean gain importance: " + ", ".join(f"{k}={v:.1f}" for k, v in top)
             )
 
     paths = write_factor_reports(results, out_dir, notes=report_notes)
@@ -608,9 +589,7 @@ def _run_evaluate(
     if synthetic:
         codes = factor_cols if factor_cols is not None else list(L1_SYNTHETIC_CODES)
         panel = synthetic_l1_eval_panel(codes=codes)
-        print(
-            f"market={market} mode=synthetic l1_factors={len(codes)} rows={panel.height}"
-        )
+        print(f"market={market} mode=synthetic l1_factors={len(codes)} rows={panel.height}")
         results = evaluate_factors(
             panel,
             codes,
@@ -704,9 +683,7 @@ def _run_evaluate(
                     f"evaluate: skipping value factors: {', '.join(skipped)}",
                     file=sys.stderr,
                 )
-            print(
-                f"market={market} mode=parquet+compute rows={panel.height} factors={len(codes)}"
-            )
+            print(f"market={market} mode=parquet+compute rows={panel.height} factors={len(codes)}")
             results = run_l1_pipeline(
                 data,
                 codes=codes,
@@ -718,9 +695,7 @@ def _run_evaluate(
             if factor_cols is not None:
                 codes = factor_cols
             else:
-                codes = [
-                    c for c in panel.columns if c not in skip and not c.startswith("fwd_")
-                ]
+                codes = [c for c in panel.columns if c not in skip and not c.startswith("fwd_")]
             if not codes:
                 print("evaluate: no factor columns found; try --compute", file=sys.stderr)
                 return 2
@@ -746,8 +721,7 @@ def _run_evaluate(
             "(otherwise ep_ttm / bp / sp_ttm are skipped)."
         )
         report_notes.append(
-            "Prices via PIT qfq: last `adjust_factor` with trade_date ≤ bar "
-            "(factor=1 when none)."
+            "Prices via PIT qfq: last `adjust_factor` with trade_date ≤ bar (factor=1 when none)."
         )
         if transform:
             report_notes.append(
@@ -766,9 +740,7 @@ def _run_evaluate(
         report_notes.append(f"Panel: parquet `{panel_path}` (compute={compute}).")
         if compute:
             report_notes.append(
-                "Transform: MAD → neutralize → rank_pct."
-                if transform
-                else "Transform: disabled."
+                "Transform: MAD → neutralize → rank_pct." if transform else "Transform: disabled."
             )
 
     paths = write_factor_reports(results, out_dir, notes=report_notes)
@@ -802,9 +774,7 @@ def _load_adjust(df: object, *, source: str, raw_path: Path | None, target_date:
     )
 
 
-def _load_valuation(
-    df: object, *, source: str, raw_path: Path | None, target_date: date
-) -> None:
+def _load_valuation(df: object, *, source: str, raw_path: Path | None, target_date: date) -> None:
     import polars as pl
 
     from quantagent.data.loaders import ValuationLoader
@@ -1064,10 +1034,7 @@ def _run_ingest_reports(
 
         collector = ReportPackCollector(pack_path=path)
         batch = asyncio.run(collector.collect(date_cls.today(), pack_path=path))
-        print(
-            f"ingest-reports archived batch_id={batch.batch_id} "
-            f"rows={batch.meta.get('rows')}"
-        )
+        print(f"ingest-reports archived batch_id={batch.batch_id} rows={batch.meta.get('rows')}")
     if load:
         stats = loader.load_drafts(drafts)
         print(f"ingest-reports loaded chunks={stats['chunks']}")
@@ -1089,8 +1056,7 @@ def _run_rag_smoke(
     for h in hits:
         preview = h.content.replace("\n", " ")[:120]
         print(
-            f"  id={h.chunk_id} type={h.doc_type} dist={h.distance:.4f} "
-            f"ref={h.doc_ref} | {preview}"
+            f"  id={h.chunk_id} type={h.doc_type} dist={h.distance:.4f} ref={h.doc_ref} | {preview}"
         )
     return 0
 
@@ -1225,10 +1191,7 @@ def _run_research_live(
         f"untraceable={result.untraceable_figure_count}"
     )
     for row in brief.sector_ranking[:5]:
-        print(
-            f"  sector#{row.rank} {row.sector_code} {row.sector_name} "
-            f"score={row.score:.2f}"
-        )
+        print(f"  sector#{row.rank} {row.sector_code} {row.sector_name} score={row.score:.2f}")
     for row in brief.stock_ranking[:5]:
         print(
             f"  stock#{row.rank} {row.symbol} {row.name} "
@@ -1305,8 +1268,7 @@ def _run_positions(
         high = f" high={p.entry_high}" if p.entry_high is not None else ""
         print(
             f"  {p.symbol:12s} qty={p.quantity:10.2f} cost={p.avg_cost:10.4f} "
-            f"entry={p.entry_date.isoformat()}{high}"
-            + (f"  {p.name}" if p.name else "")
+            f"entry={p.entry_date.isoformat()}{high}" + (f"  {p.name}" if p.name else "")
         )
     for w in book.watchlist:
         tp = f" target={w.target_price}" if w.target_price is not None else ""
@@ -1323,9 +1285,7 @@ def _run_positions(
                 open_dates = cal.trading_days(date(2015, 1, 1), date.today())
         except Exception:  # noqa: BLE001 — offline / empty calendar OK
             open_dates = None
-        st = check_staleness(
-            book, max_trading_days=max_trading_days, open_dates=open_dates
-        )
+        st = check_staleness(book, max_trading_days=max_trading_days, open_dates=open_dates)
         print(f"  freshness: {st.message}")
         if action == "check" and st.stale:
             return 1
@@ -1421,10 +1381,7 @@ def _run_monitor_loop(
             on_cycle=_on_cycle,
         )
     )
-    print(
-        f"monitor-loop stopped reason={loop_result.stopped_reason} "
-        f"cycles={loop_result.cycles}"
-    )
+    print(f"monitor-loop stopped reason={loop_result.stopped_reason} cycles={loop_result.cycles}")
     return 0
 
 
@@ -2111,9 +2068,7 @@ def _run_backtest(
             control_map = None
             control_suite = None
             portfolio_bars = bars
-            out = write_report or Path(
-                "docs/backtest-reports/l2_equal_topn-synthetic.md"
-            )
+            out = write_report or Path("docs/backtest-reports/l2_equal_topn-synthetic.md")
 
         print(
             f"backtest strategy={port.strategy} window={port.start}..{port.end} "
@@ -2228,19 +2183,38 @@ def _run_agent_eval(
     shadow_dir: Path,
     prices: Path | None,
     out: Path,
+    source: str = "heuristic",
 ) -> int:
     from quantagent.evaluation.agent import (
+        JOURNAL_NAME,
+        LLM_JOURNAL_NAME,
         evaluate_agent_scores,
         load_agent_score_days,
         write_agent_eval_report,
     )
     from quantagent.evaluation.agent.evaluate import AgentEvalError
 
-    days = load_agent_score_days(shadow_dir)
+    journal_name = LLM_JOURNAL_NAME if source == "llm" else JOURNAL_NAME
+    days = load_agent_score_days(shadow_dir, journal_name=journal_name)
     live_days = [day for day in days if day.origin != "synthetic"]
+    if source == "llm":
+        from quantagent.reporting.pipeline import llm_ranking_copied_heuristic
+
+        live_days = [day for day in live_days if day.source == "llm"]
+        heuristic_days = {
+            day.as_of: day.points
+            for day in load_agent_score_days(shadow_dir)
+            if day.origin != "synthetic"
+        }
+        live_days = [
+            day
+            for day in live_days
+            if not llm_ranking_copied_heuristic(day.points, heuristic_days.get(day.as_of, []))
+        ]
     if not live_days:
+        hint = " (copied heuristic days are ignored)" if source == "llm" else ""
         print(
-            f"agent-eval: no live scores in {shadow_dir / 'agent_scores.jsonl'}",
+            f"agent-eval: no live scores in {shadow_dir / journal_name}{hint}",
             file=sys.stderr,
         )
         return 1
@@ -2256,7 +2230,7 @@ def _run_agent_eval(
 
     frame = pl.read_parquet(prices)
     try:
-        result = evaluate_agent_scores(days, frame)
+        result = evaluate_agent_scores(live_days, frame)
     except AgentEvalError as exc:
         print(f"agent-eval: {exc}", file=sys.stderr)
         return 1
@@ -2986,8 +2960,14 @@ def main(argv: list[str] | None = None) -> int:
     agent_eval.add_argument(
         "--out",
         type=Path,
-        default=Path("docs/agent-eval/agent-ic.md"),
+        default=None,
         help="Markdown report path (written only when --prices is set)",
+    )
+    agent_eval.add_argument(
+        "--source",
+        choices=("heuristic", "llm"),
+        default="heuristic",
+        help="heuristic reads agent_scores.jsonl; llm reads agent_scores_llm.jsonl",
     )
 
     dashboard = sub.add_parser(
@@ -3642,10 +3622,19 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.command == "agent-eval":
+        source = str(args.source)
+        out = args.out
+        if out is None:
+            out = (
+                Path("docs/agent-eval/agent-ic-llm.md")
+                if source == "llm"
+                else Path("docs/agent-eval/agent-ic.md")
+            )
         return _run_agent_eval(
             shadow_dir=args.shadow_dir,
             prices=args.prices,
-            out=args.out,
+            out=out,
+            source=source,
         )
 
     if args.command == "signal-corr":

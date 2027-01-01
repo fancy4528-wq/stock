@@ -10,19 +10,22 @@
 
 ## 当前状态
 
+进度交接见 **[docs/progress.md](docs/progress.md)**（新对话先读这份）。
+
 | 项 | 状态 |
 |---|---|
-| 阶段 | Gate 1 已通过 — P0+P1 MVP 连续 20 交易日日报 + Shadow 在跑 |
+| 阶段 | **P4 / Gate 4 观察期**。P0–P3 已过；Shadow 观察到 2026-12-31 |
 | 首发市场 | A 股（研究 + 建议，不接交易 API） |
 | 目标市场 | 美股（Paper → 实盘）、A 股（权限达成后接入） |
-| 代码 | P0 数据/回测基线 + P1 因子/日报/Shadow 管道可用 |
+| 工作模型 | CSI300 五年窗 L2 等权；Fusion 权重冻结为 equal-v1 |
+| 代码 | 日报 / Shadow / 回测 / Agent 评估可用；LLM 排序另账积累中 |
 
 ## 文档导航
 
 ### 先读这三份
 
-1. [00-overview](docs/00-overview.md) — 项目定位、目标与非目标、成功标准
-2. [11-mvp](docs/11-mvp.md) — MVP 到底做什么、不做什么、怎么算完成
+1. [progress](docs/progress.md) — 当前进度、冻结决策、下一步（新对话入口）
+2. [00-overview](docs/00-overview.md) — 项目定位、目标与非目标、成功标准
 3. [12-roadmap](docs/12-roadmap.md) — 阶段划分与准入 Gate
 
 ### 设计文档
