@@ -979,4 +979,4 @@ CLI 打印 `validation agents/fatal/untraceable`（Gate 2 观测）。
 PIT 硬规则不变：工具 schema 无 `as_of`，由 `ToolRegistry` 注入。
 校验：`evidence_refs` 必须落在输出 `evidence`；`evidence.as_of <= ctx.as_of` 为 FATAL；散文数字相对工具/facts/excerpt 不可追溯为 WARN。
 
-**shadow_agent**：信号来自 `MarketBrief.stock_ranking`（`scores_from_brief`）；与 `shadow_factor` 同为等权 Top-N（默认 15）。日报 `run_daily_pipeline(live)` 默认软跑 `run_research_live(use_llm=False, include_knowledge=False)`；失败记 `no_agent_scores` / degraded，不阻断 baseline/factor。按组合幂等，升级后可追赶 agent 日记而不重复写旧组合。
+**shadow_agent**：信号来自启发式 `MarketBrief.stock_ranking`（`scores_from_brief`）；与 `shadow_factor` 同为等权 Top-N（默认 15）。日报 `run_daily_pipeline(live)` 软跑 `run_research_live(use_llm=False, include_knowledge=False)` 供 shadow 与 `agent_scores.jsonl`；失败记 `no_agent_scores` / degraded，不阻断 baseline/factor。另跑一次 `use_llm=True`：StockAgent 的 scaffold 去掉综合 `score` / `confidence`，由模型独立打分；仅在 LLM 调用成功、且截面分数与启发式不完全相同时，把原始 score 追加到 `agent_scores_llm.jsonl`。2026-12-21 至 2026-12-28 的 LLM 日记是启发式分数的副本，评估时忽略。启发式日记不回写。按组合幂等，升级后可追赶 agent 日记而不重复写旧组合。

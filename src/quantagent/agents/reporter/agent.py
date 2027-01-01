@@ -234,12 +234,36 @@ def build_deterministic_report(bundle: ReportBundle) -> DailyReport:
     return validate_model(report)  # type: ignore[return-value]
 
 
+def _fill_observation_statements(raw: dict[str, Any]) -> None:
+    """Keep a report when the model omitted Observation.statement.
+
+    Live JSON has repeatedly shipped metric/value/evidence_refs without
+    statement. A factual fallback is enough for schema validation; the
+    prompt still asks the model to write the sentence.
+    """
+    observations = raw.get("notable_observations")
+    if not isinstance(observations, list):
+        return
+    for item in observations:
+        if not isinstance(item, dict):
+            continue
+        statement = item.get("statement")
+        if isinstance(statement, str) and statement.strip():
+            continue
+        metric = item.get("metric")
+        value = item.get("value")
+        if metric is None or value is None:
+            continue
+        item["statement"] = f"{metric}={value}"[:200]
+
+
 def _parse_llm_daily_report(text: str, bundle: ReportBundle) -> DailyReport:
     raw = extract_json_object(text)
     raw.setdefault("as_of", bundle.as_of.isoformat())
     raw.setdefault("run_id", bundle.run_id)
     if "evidence" not in raw:
         raw["evidence"] = [e.model_dump(mode="json") for e in _build_evidence(bundle)]
+    _fill_observation_statements(raw)
     try:
         report = DailyReport.model_validate(raw)
     except Exception as exc:  # noqa: BLE001
@@ -410,9 +434,7 @@ class ReporterAgent:
                     impact="日报改为确定性摘要（LLM 空响应）",
                 )
             )
-            return await self._deterministic(
-                ctx, bundle, mode="llm_empty", model="deterministic"
-            )
+            return await self._deterministic(ctx, bundle, mode="llm_empty", model="deterministic")
         try:
             report = _parse_llm_daily_report(resp.text, bundle)
         except (SchemaValidationError, EvidenceMissingError, ValueError) as exc:

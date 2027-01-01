@@ -160,14 +160,20 @@ class StockAgent:
         }
         focus = ctx.upstream.get("monitor_focus")
         prefix = (
-            "在 scaffold StockView 基础上 refinement（thesis / bull/bear / risks）；"
+            "scaffold 只提供事实与证据，不含综合 score / confidence。"
+            "必须根据证据独立给出 score（0-1，0.5 为中性）和 confidence；"
+            "禁止用 20 日收益公式回填综合分。"
+            "可 refinement thesis / bull/bear / risks；"
             "保留 evidence_refs；财务数字必须来自 scaffold；仅输出 JSON：\n"
         )
         if isinstance(focus, dict) and focus:
             inject["monitor_focus"] = focus
             prefix = (
                 "监控触发聚焦：结合 monitor_focus（触发代码/标题/摘要/方向）评估持仓影响；"
-                "在 scaffold StockView 基础上 refinement（thesis / bull/bear / risks）；"
+                "scaffold 只提供事实与证据，不含综合 score / confidence。"
+                "必须根据证据独立给出 score（0-1，0.5 为中性）和 confidence；"
+                "禁止用 20 日收益公式回填综合分。"
+                "可 refinement thesis / bull/bear / risks；"
                 "保留 evidence_refs；财务数字必须来自 scaffold；仅输出 JSON：\n"
             )
         refined = await complete_research_model(
@@ -175,7 +181,7 @@ class StockAgent:
             agent=self.name,
             tier=self.tier,
             prompt_name="stock",
-            user_payload={"scaffold": heuristic.model_dump(mode="json")},
+            user_payload={"scaffold": llm_stock_scaffold(heuristic)},
             run_id=ctx.run_id,
             model_cls=StockView,
             inject=inject,
@@ -382,6 +388,16 @@ class StockAgent:
         )
         require_evidence(view.evidence, min_count=3)
         return validate_model(view)  # type: ignore[return-value]
+
+
+def llm_stock_scaffold(view: StockView) -> dict[str, Any]:
+    """Facts for the LLM path. Composite score stays off the scaffold so the
+    model cannot copy the heuristic ranking into ``agent_scores_llm.jsonl``.
+    """
+    payload = view.model_dump(mode="json")
+    payload.pop("score", None)
+    payload.pop("confidence", None)
+    return payload
 
 
 def rev_ok(health: FinancialHealth) -> bool:

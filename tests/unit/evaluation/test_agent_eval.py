@@ -10,6 +10,7 @@ import pytest
 
 from quantagent.agents.schemas.views import RankedStock
 from quantagent.evaluation.agent import (
+    LLM_JOURNAL_NAME,
     AgentScoreDay,
     AgentScorePoint,
     append_agent_score_day,
@@ -70,6 +71,30 @@ def test_journal_is_idempotent_per_day(tmp_path: Path) -> None:
     assert len(loaded) == 1
     assert loaded[0].points[0].score == pytest.approx(0.7)
     assert load_agent_score_days(tmp_path / "missing") == []
+
+
+def test_llm_journal_does_not_touch_heuristic_file(tmp_path: Path) -> None:
+    heuristic = AgentScoreDay(
+        as_of=date(2026, 12, 18),
+        run_id="h",
+        source="heuristic",
+        points=[AgentScorePoint(symbol="A", score=0.9, confidence=0.6)],
+    )
+    llm = AgentScoreDay(
+        as_of=date(2026, 12, 21),
+        run_id="l",
+        source="llm",
+        points=[AgentScorePoint(symbol="A", score=0.4, confidence=0.5)],
+    )
+    assert append_agent_score_day(tmp_path, heuristic) is True
+    assert append_agent_score_day(tmp_path, llm, journal_name=LLM_JOURNAL_NAME) is True
+    assert append_agent_score_day(tmp_path, llm, journal_name=LLM_JOURNAL_NAME) is False
+    base = load_agent_score_days(tmp_path)
+    recorded = load_agent_score_days(tmp_path, journal_name=LLM_JOURNAL_NAME)
+    assert [day.as_of for day in base] == [date(2026, 12, 18)]
+    assert base[0].points[0].score == pytest.approx(0.9)
+    assert [day.source for day in recorded] == ["llm"]
+    assert recorded[0].points[0].score == pytest.approx(0.4)
 
 
 def test_check_calibration_monotonic_and_flat() -> None:
