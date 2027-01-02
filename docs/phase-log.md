@@ -192,10 +192,17 @@
 - Reporter 12-29、12-30 通过；12-31 因 `evidence.excerpt` 超 400 字回退
 - 交易日历仍止于 2026-12-31。交接说明见 [progress.md](progress.md)
 
+**日历、调度与 12 月盘点（2027-01-02）**:
+- `trading_calendar` 已覆盖 2027 全年；1 月 4 日开市。补日历后已重启 `schedule --live`，避免进程内日历缓存停在 2026-12-31
+- 12 月 `monthly-review` 已写；fused 月收益 +1.18%，自启动累计 +0.66%
+- 启发式 Agent 窗口更新到 2026-11-02 → 2026-12-31：5 日 IC −0.047（t=−1.10，38 个截面）
+- `factor` 与 `stock` 相关 +1.000（39 天），仍标应合并。Fusion 权重未改
+- LLM 独立样本仍是 3 个交易日，5 日标签未齐
+
 **下一步（Gate 4）**:
-- 先 `make ingest-calendar`，再恢复交易日流水线
+- 保持交易日 18:00 流水线；2027-01-04 核对第一份 2027 日报与 Shadow
 - Shadow 继续观察，满 3 个月前不能关 Gate 4
-- 补 12 月 `monthly-review`；启发式 IC / 信号相关可更新窗口
+- 观察 Reporter 是否再因 excerpt 超长回退
 - LLM 独立排序继续积累；满 20 个有效截面前不改 Fusion 权重
 - 信号相关的「应合并」先记录，等 LLM 截面自己满样本后再决定是否改 equal-v1
 - 撮合校准仍属 Gate 7b
